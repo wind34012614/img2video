@@ -26,6 +26,8 @@
       --radius: 18px;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bot: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
@@ -39,9 +41,11 @@
     }
     body {
       min-height: 100dvh;
-      padding: calc(20px + var(--safe-top)) 18px calc(28px + var(--safe-bot));
+      padding: calc(20px + var(--safe-top)) calc(18px + var(--safe-right)) calc(28px + var(--safe-bot)) calc(18px + var(--safe-left));
     }
     .wrap { max-width: 520px; margin: 0 auto; }
+    .layout { display: flex; flex-direction: column; }
+    .col-main, .col-side { min-width: 0; }
     h1 {
       font-size: 24px;
       font-weight: 700;
@@ -177,6 +181,10 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-top: 14px;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .thumbs.locked { pointer-events: none; opacity: 0.7; }
     .thumb {
@@ -186,6 +194,18 @@
       border-radius: 12px;
       overflow: hidden;
       min-width: 0;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .thumb img,
+    .thumb canvas {
+      -webkit-user-drag: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      pointer-events: none;
     }
     .thumb .pic {
       position: relative;
@@ -259,22 +279,45 @@
       flex: 1 0 30px;
     }
     .thumb button.drag {
+      position: relative;
       touch-action: none;
       cursor: grab;
       font-size: 16px;
       letter-spacing: 0;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .thumb button.drag::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      bottom: -8px;
+      left: -6px;
     }
     .thumb.is-ghost {
       z-index: 1000;
-      box-shadow: 0 10px 28px rgba(40, 40, 32, 0.22);
-      opacity: 0.95;
-      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(40, 36, 28, 0.28), 0 2px 8px rgba(40, 36, 28, 0.16);
+      opacity: 0.98;
+      overflow: visible;
+      transform: scale(1.04);
     }
     .thumb.placeholder {
-      background: #efeae2;
-      border-style: dashed;
-      opacity: 0.7;
+      background: repeating-linear-gradient(-45deg, #efeae2, #efeae2 6px, #e4dfd6 6px, #e4dfd6 12px);
+      border: 2px dashed #b7b1a6;
+      opacity: 1;
     }
+    body.is-dragging,
+    body.is-dragging * {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    body.is-dragging { cursor: grabbing; }
+    body.is-dragging .thumb button.drag { cursor: grabbing; }
     .thumb .swatch {
       position: absolute;
       right: 6px;
@@ -330,8 +373,10 @@
     .preview-box { margin-top: 8px; display: none; }
     .preview-box.show { display: block; }
     .frame-9x16 {
-      width: min(100%, calc(70vh * 9 / 16));
+      width: min(100%, calc(80vh * 9 / 16));
       max-width: 100%;
+      max-height: 80vh;
+      height: auto;
       aspect-ratio: 9 / 16;
       margin: 0 auto;
       background: #1a1916;
@@ -382,6 +427,78 @@
       flex-shrink: 0;
     }
     #audio-plan { color: var(--accent); }
+
+    /* 平板、电脑、以及足够宽的横屏：双栏，右侧预览吸顶 */
+    @media (min-width: 768px), (orientation: landscape) and (min-width: 568px) {
+      .wrap { max-width: 1100px; }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+        gap: 20px;
+        align-items: start;
+      }
+      .col-side {
+        position: sticky;
+        top: calc(12px + var(--safe-top));
+      }
+      .thumbs {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      }
+      .brand {
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+      }
+      .brand img {
+        height: 44px;
+        max-width: min(42%, 240px);
+      }
+      .brand h1 { font-size: 28px; }
+      .lead { font-size: 1rem; }
+    }
+    @media (min-width: 1100px) {
+      .brand img { height: 48px; max-width: min(40%, 260px); }
+      .brand h1 { font-size: 30px; }
+    }
+    /* 手机横屏或高度很矮：压缩页头，预览按视口高度限制，避免撑破或拉伸 */
+    @media (orientation: landscape) and (max-height: 600px) {
+      body {
+        padding-top: calc(12px + var(--safe-top));
+        padding-bottom: calc(16px + var(--safe-bot));
+      }
+      .layout {
+        grid-template-columns: minmax(0, 1fr) minmax(190px, 260px);
+        gap: 14px;
+      }
+      .col-side {
+        position: sticky;
+        top: calc(8px + var(--safe-top));
+        max-height: calc(100dvh - var(--safe-top) - var(--safe-bot) - 16px);
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .brand {
+        gap: 8px 10px;
+        margin: 0 0 6px;
+        padding: 0 0 6px;
+      }
+      .brand img { height: 28px; max-width: min(40%, 160px); }
+      .brand h1 { font-size: 18px; }
+      .lead { margin: 0 0 6px; font-size: 0.82rem; }
+      .card { padding: 10px 12px; margin-bottom: 10px; }
+      button, .btn { min-height: 42px; }
+      input[type="number"] { min-height: 40px; }
+      #compose-card .warn { margin-top: 8px; padding: 8px 10px; font-size: 0.82rem; }
+      .frame-9x16 {
+        width: min(100%, calc(80vh * 9 / 16), calc((100dvh - 13rem) * 9 / 16));
+        max-height: min(80vh, calc(100dvh - 13rem));
+        height: auto;
+        aspect-ratio: 9 / 16;
+      }
+      .thumb .pic { aspect-ratio: 4 / 3; }
+      .seconds-row { margin-top: 8px; }
+      #thumbs-toolbar { margin-top: 8px; }
+      .thumbs { margin-top: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -396,6 +513,8 @@
       请用 iPhone 的 Safari 打开（建议 iOS 16 或更新）。
     </div>
 
+    <div class="layout">
+    <div class="col-main">
     <div class="card" id="picker-card">
       <div class="row">
         <button type="button" class="btn-primary" id="btn-files">选择图片</button>
@@ -438,8 +557,10 @@
         </label>
       </div>
     </div>
+    </div>
 
-    <div class="card">
+    <div class="col-side">
+    <div class="card" id="compose-card">
       <button type="button" class="btn-primary" id="btn-start" disabled>开始合成</button>
       <div class="warn" id="warn">
         合成时请保持屏幕常亮、停留在本页
@@ -470,6 +591,8 @@
       <p class="hint" id="ios-hint">
         下载后点分享，即可存到照片或文件
       </p>
+    </div>
+    </div>
     </div>
   </div>
 
@@ -899,6 +1022,31 @@
 
   var dragState = null;
 
+  function clearTextSelection() {
+    try {
+      var sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    } catch (e) {}
+  }
+
+  function preventDragSelect(ev) {
+    ev.preventDefault();
+  }
+
+  function beginDragGuards() {
+    document.body.classList.add("is-dragging");
+    clearTextSelection();
+    document.addEventListener("selectstart", preventDragSelect, true);
+    document.addEventListener("contextmenu", preventDragSelect, true);
+  }
+
+  function endDragGuards() {
+    document.body.classList.remove("is-dragging");
+    document.removeEventListener("selectstart", preventDragSelect, true);
+    document.removeEventListener("contextmenu", preventDragSelect, true);
+    clearTextSelection();
+  }
+
   function syncSelectedFromDom() {
     var next = [];
     Array.prototype.forEach.call(thumbsEl.children, function (node) {
@@ -915,6 +1063,7 @@
   function endDrag() {
     var st = dragState;
     dragState = null;
+    endDragGuards();
     if (!st) return;
     try { if (st.handle && st.cap) st.handle.releasePointerCapture(st.pointerId); } catch (e) {}
     if (st.onMove) st.handle.removeEventListener("pointermove", st.onMove);
@@ -945,6 +1094,7 @@
     if (!card || card.classList.contains("placeholder")) return;
     ev.preventDefault();
     ev.stopPropagation();
+    beginDragGuards();
     var rect = card.getBoundingClientRect();
     var placeholder = document.createElement("div");
     placeholder.className = "thumb placeholder";
@@ -976,16 +1126,22 @@
       e.preventDefault();
       st.card.style.left = (e.clientX - st.ox) + "px";
       st.card.style.top = (e.clientY - st.oy) + "px";
-      var edge = 56;
-      if (e.clientY < edge) window.scrollBy(0, -16);
-      else if (e.clientY > window.innerHeight - edge) window.scrollBy(0, 16);
+      var edge = 28;
+      var maxY = Math.max(0, (document.scrollingElement || document.documentElement).scrollHeight - window.innerHeight);
+      if (e.clientY >= 0 && e.clientY < edge && window.scrollY > 0) window.scrollBy(0, -14);
+      else if (e.clientY <= window.innerHeight && e.clientY > window.innerHeight - edge && window.scrollY < maxY - 1) window.scrollBy(0, 14);
+      clearTextSelection();
       st.card.style.visibility = "hidden";
       var hit = document.elementFromPoint(e.clientX, e.clientY);
       st.card.style.visibility = "visible";
       var over = hit && hit.closest ? hit.closest("#thumbs .thumb") : null;
       if (!over || over === st.placeholder) return;
       var box = over.getBoundingClientRect();
-      var before = (e.clientY < box.top + box.height / 2);
+      var dx = Math.abs(e.clientX - (box.left + box.width / 2));
+      var dy = Math.abs(e.clientY - (box.top + box.height / 2));
+      var before = (dx * box.height >= dy * box.width)
+        ? (e.clientX < box.left + box.width / 2)
+        : (e.clientY < box.top + box.height / 2);
       if (before) thumbsEl.insertBefore(st.placeholder, over);
       else thumbsEl.insertBefore(st.placeholder, over.nextSibling);
       syncSelectedFromDom();
@@ -1566,6 +1722,11 @@
     updateAudioPlan();
   });
   if (btnResort) btnResort.addEventListener("click", function () { resortByName(); });
+  thumbsEl.addEventListener("touchstart", function (ev) {
+    var handle = ev.target.closest ? ev.target.closest(".drag") : null;
+    if (!handle || !thumbsEl.contains(handle)) return;
+    ev.preventDefault();
+  }, { passive: false });
   thumbsEl.addEventListener("pointerdown", onThumbPointerDown);
   thumbsEl.addEventListener("click", onThumbsClick);
   btnStart.addEventListener("click", function () { startCompose(); });
